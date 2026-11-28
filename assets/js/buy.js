@@ -1,13 +1,11 @@
 const productsContainer =
     document.getElementById("productsContainer");
 
-// Para ejecutar el servidor Flask de backend en local    
-// const API_BASE_URL = 
-//     "http://127.0.0.1:5000";
+// Get PAYPAL_CLIENT_ID definition
+const paypalConfig = document.getElementById("paypal-config").dataset;
 
-// Para ejecutar el servidor Flask en el contenedor del NAS Vidovic
- const API_BASE_URL =
-     "https://api.recursivaediciones.com";
+// GET Flask server IP
+const API_BASE_URL = paypalConfig.apiBaseUrl;
 
 const language =
     window.location.pathname.startsWith("/en/")

@@ -88,3 +88,13 @@ just_the_docs:
 
     es:
       name: Español
+
+# BACKEND - TESTING
+# paypal_mode: sandbox
+# paypal_client_id: "AfFQEdbuA6LCS8EVm5GJ8e-39P5LFMml4yVeqGZJKYeUpEmqBvWEsvQHVkklXd7Qxs0xQ5A28uCInFmS"
+# paypal_api_url: "http://127.0.0.1:5000"
+
+# BACKEND - PRODUCTION
+paypal_mode: production
+paypal_client_id: "BAAAs_UJH4u-grfavV9pKHTMyIVA3MF3wzEQby1pw6fTmZ40VvKhgQiyr_UY6edgKa4SidJIX3Dp6ah5wg"
+paypal_api_url: "https://api.recursivaediciones.com"

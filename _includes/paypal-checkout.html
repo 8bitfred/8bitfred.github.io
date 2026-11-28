@@ -1,0 +1,7 @@
+<div id="paypal-config"
+     hidden
+     data-mode="{{ site.paypal_mode | escape }}"
+     data-api-base-url="{{ site.paypal_api_url | escape }}">
+</div>
+
+<script src="https://www.paypal.com/sdk/js?client-id={{ site.paypal_client_id | escape }}&amp;currency=EUR&amp;locale=es_ES"></script>
