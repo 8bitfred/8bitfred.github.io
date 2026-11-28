@@ -106,8 +106,7 @@ Loading zones...
     style="margin-top:30px;">
 </div>
 
-<!-- <script src="https://www.paypal.com/sdk/js?client-id=AfFQEdbuA6LCS8EVm5GJ8e-39P5LFMml4yVeqGZJKYeUpEmqBvWEsvQHVkklXd7Qxs0xQ5A28uCInFmS&currency=EUR&locale=en_GB"></script> -->
-<script src="https://www.paypal.com/sdk/js?client-id=BAAAs_UJH4u-grfavV9pKHTMyIVA3MF3wzEQby1pw6fTmZ40VvKhgQiyr_UY6edgKa4SidJIX3Dp6ah5wg&currency=EUR&locale=en_GB"></script>
+{% include paypal-checkout.html %}
 
 <script src="{{ '/assets/js/buy.js' | relative_url }}"></script>
 
