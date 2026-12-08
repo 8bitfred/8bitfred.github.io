@@ -23,6 +23,7 @@ Includes *Auto-Fred*, a version where Fred is automatically controlled by a dept
 * [Play in your browser](/retro-fred-web/retro-fred.html)
 * [Google Play Store](https://play.google.com/store/apps/details?id=com.eightbitfred.retro_fred&hl=en)
 * [App Store](https://apps.apple.com/us/app/retro-fred/id6738402036)
+* [Microsoft Store](https://apps.microsoft.com/detail/9ndtdtr77bcs?ocid=webpdpshare)
 
 
 Retro-Fred in Scratch (2021-2024)
