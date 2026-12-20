@@ -7,12 +7,15 @@
 
 .book-edition {
     position: relative;
+    min-width: 0;
 }
 
 .book-edition img {
     display: block;
-    height: 400px;
     width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 400px;
 }
 
 .book-sold-out {
