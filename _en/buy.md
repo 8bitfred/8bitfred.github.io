@@ -103,12 +103,30 @@ Loading zones...
 
 <div
     id="paypal-button-container"
-    style="margin-top:30px;">
+    style="margin-top:30px;"
+    hidden>
+</div>
+
+<div
+    id="sold-out-message"
+    role="status"
+    style="
+        margin-top:30px;
+        padding:16px;
+        max-width:520px;
+        text-align:center;
+        background-color:#ffebee;
+        border:1px solid #c62828;
+        border-radius:6px;
+        color:#c62828;
+        font-weight:bold;
+    "
+    hidden>
 </div>
 
 {% include paypal-checkout.html %}
 
-<script src="{{ '/assets/js/buy.js' | relative_url }}"></script>
+<script src="{{ '/assets/js/buy.js' | relative_url }}?v=9"></script>
 
 <p style="margin-top:40px;font-size:90%;color:#666;line-height:1.5;">
 The price does not include any taxes, customs duties or handling fees that may be charged by the authorities or postal operator in the destination country. The recipient will be responsible for paying any such charges.

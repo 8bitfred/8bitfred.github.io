@@ -1,0 +1,38 @@
+.book-editions {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+}
+
+.book-edition {
+    position: relative;
+}
+
+.book-edition img {
+    display: block;
+    height: 400px;
+    width: auto;
+}
+
+.book-sold-out {
+    display: none;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background-color: #c62828;
+    color: white;
+    padding: 10px 24px;
+    font-size: 24px;
+    font-weight: bold;
+    white-space: nowrap;
+    border-radius: 5px;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+    pointer-events: none;
+    z-index: 1;
+}
+
+.book-edition.sold-out .book-sold-out {
+    display: block;
+}

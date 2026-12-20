@@ -1,0 +1,48 @@
+{% if page.lang == "en" %}
+    {% assign sold_out = "SOLD OUT" %}
+    {% assign hardcover_alt = "Hardcover edition of Guía del programador de Scratch avanzado" %}
+    {% assign paperback_alt = "Paperback edition of Guía del programador de Scratch avanzado" %}
+{% else %}
+    {% assign sold_out = "AGOTADO" %}
+    {% assign hardcover_alt = "Edición en tapa dura de Guía del programador de Scratch avanzado" %}
+    {% assign paperback_alt = "Edición en tapa blanda de Guía del programador de Scratch avanzado" %}
+{% endif %}
+
+<link rel="stylesheet"
+      href="{{ '/assets/css/book.css' | relative_url }}?v=1">
+
+<div id="book-editions"
+     class="book-editions"
+     data-api-base-url="{{ site.paypal_api_url | escape }}"
+     data-language="{{ page.lang | escape }}">
+
+    <div class="book-edition"
+         data-product-code="FREDBOOK_HARD">
+
+        <img
+            src="{{ '/assets/images/book/mockup_tapadura.jpg' | relative_url }}"
+            alt="{{ hardcover_alt | escape }}">
+
+        <span class="book-sold-out">
+            {{ sold_out }}
+        </span>
+
+    </div>
+
+    <div class="book-edition"
+         data-product-code="FREDBOOK_SOFT">
+
+        <img
+            src="{{ '/assets/images/book/mockup_tapablanda.png' | relative_url }}"
+            alt="{{ paperback_alt | escape }}">
+
+        <span class="book-sold-out">
+            {{ sold_out }}
+        </span>
+
+    </div>
+
+</div>
+
+<script src="{{ '/assets/js/book.js' | relative_url }}?v=1"
+        defer></script>

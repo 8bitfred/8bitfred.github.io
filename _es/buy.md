@@ -105,12 +105,30 @@ Cargando zonas...
 
 <div
     id="paypal-button-container"
-    style="margin-top:30px;">
+    style="margin-top:30px;"
+    hidden>
+</div>
+
+<div
+    id="sold-out-message"
+    role="status"
+    style="
+        margin-top:30px;
+        padding:16px;
+        max-width:520px;
+        text-align:center;
+        background-color:#ffebee;
+        border:1px solid #c62828;
+        border-radius:6px;
+        color:#c62828;
+        font-weight:bold;
+    "
+    hidden>
 </div>
 
 {% include paypal-checkout.html %}
 
-<script src="{{ '/assets/js/buy.js' | relative_url }}?v=4"></script>
+<script src="{{ '/assets/js/buy.js' | relative_url }}?v=9"></script>
 
 <p style="margin-top:40px;font-size:90%;color:#666;line-height:1.5;">
 El precio no incluye los impuestos, aranceles o gastos de gestión que, en su caso, puedan exigir las autoridades o el operador postal del país de destino. Estos importes serán responsabilidad del destinatario.

@@ -29,6 +29,12 @@ const summary =
 const zoneGroup =
     document.getElementById("zone-group");
 
+const paypalButtonContainer =
+    document.getElementById("paypal-button-container");
+
+const soldOutMessage =
+    document.getElementById("sold-out-message");
+
 const translations = {
 
     es: {
@@ -52,7 +58,19 @@ const translations = {
         thankMessage: "Gracias por su compra.",
         finalMessage: "En unos minutos recibirá un correo electrónico con la confirmación del pedido.",
         backToPurchase: "Volver a la página del libro",
-        orderNotCompleted: "Su pedido no pudo completarse."
+        orderNotCompleted: "Su pedido no pudo completarse.",
+        soldOut: "AGOTADO",
+        soldOutMessage: "Esta edición está temporalmente agotada.",
+        soldOutDuringPurchase: "Lo sentimos. Esta edición se ha agotado durante la tramitación de su pedido. No se ha realizado ningún cargo.",
+        paymentError: "No se ha podido tramitar el pedido.",
+        quoteChanged: "Las condiciones de su pedido han cambiado o ya no son válidas. Por favor, vuelva a iniciar la compra para consultar los precios actualizados.",
+        restartPurchase: "Reiniciar compra",
+        shippingCountryMismatch: "El país de entrega indicado en PayPal no coincide con el seleccionado al iniciar la compra. No se ha realizado ningún cargo. Por favor, reinicie la compra y compruebe el destino de entrega.",
+
+        shippingZoneMismatch: "La dirección de entrega indicada en PayPal no corresponde a la zona de envío seleccionada al iniciar la compra. No se ha realizado ningún cargo. Por favor, reinicie la compra y compruebe el destino de entrega.",
+
+        shippingAddressInvalid: "No se ha podido verificar el destino de entrega indicado en PayPal. No se ha realizado ningún cargo. Por favor, reinicie la compra y compruebe el destino de entrega.",        
+        paymentUncertain: "No se ha podido confirmar el resultado del pago. Por favor, contacte con nosotros antes de realizar otro pedido."
     },
 
     en: {
@@ -76,7 +94,19 @@ const translations = {
         thankMessage: "Thank you for your purchase.",
         finalMessage: "You will receive an email shortly with your order confirmation.",
         backToPurchase: "Return to the book page",
-        orderNotCompleted: "Your order could not be completed."
+        orderNotCompleted: "Your order could not be completed.",
+        soldOut: "SOLD OUT",
+        soldOutMessage: "This edition is temporarily sold out.",
+        soldOutDuringPurchase: "We are sorry. This edition sold out while your order was being processed. You have not been charged.",
+        paymentError: "Your order could not be processed.",
+        quoteChanged: "Your order conditions have changed or are no longer valid. Please restart your purchase to review the updated prices.",
+        restartPurchase: "Restart purchase",
+        shippingCountryMismatch: "The delivery country specified in PayPal does not match the country selected when starting your purchase. You have not been charged. Please restart your purchase and check the delivery destination.",
+
+        shippingZoneMismatch: "The delivery address specified in PayPal does not match the shipping zone selected when starting your purchase. You have not been charged. Please restart your purchase and check the delivery destination.",
+
+        shippingAddressInvalid: "The delivery destination specified in PayPal could not be verified. You have not been charged. Please restart your purchase and check the delivery destination.",        
+        paymentUncertain: "The payment result could not be confirmed. Please contact us before placing another order."
     }
 
 };
@@ -95,6 +125,12 @@ let shippingRate = null;
 let products = [];
 let countries = [];
 let zones = [];
+
+let paymentProductCode = null;
+let paymentErrorHandled = false;
+let paymentCaptureStarted = false;
+let paymentBlocked = false;
+let paymentBlockReason = null;
 
 function getSelectedProductCode() {
 
@@ -151,7 +187,17 @@ async function loadProducts() {
                         value="${product.code}"
                         ${index === 0 ? "checked" : ""}>
 
-                    <strong>${product.title}</strong><br>
+                    <strong>${product.title}</strong>
+
+                    <span
+                        class="product-stock-label"
+                        data-product-code="${product.code}"
+                        style="color:#c62828; font-weight:bold; margin-left:8px;"
+                        ${product.available === false ? "" : "hidden"}>
+                        ${t("soldOut")}
+                    </span>
+
+                    <br>
 
                     ${Number(product.price).toFixed(2)} ${product.currency}
 
@@ -312,7 +358,59 @@ zoneSelect.addEventListener("change", () => {
 
 });
 
+function updateProductAvailability(productCode, available) {
+
+    const product = products.find(
+        p => p.code === productCode
+    );
+
+    if (!product) {
+        return;
+    }
+
+    product.available = available;
+
+    document
+        .querySelectorAll(".product-stock-label")
+        .forEach(label => {
+
+            if (label.dataset.productCode === productCode) {
+
+                label.hidden = available !== false;
+
+            }
+
+        });
+
+    const selectedProduct = document.querySelector(
+        "input[name='product']:checked"
+    );
+
+    if (
+        selectedProduct?.value === productCode &&
+        !paymentBlocked
+    ) {    
+        paypalButtonContainer.hidden =
+            available !== true;
+
+        soldOutMessage.hidden =
+            available !== false;
+
+        soldOutMessage.textContent =
+            t("soldOutMessage");
+
+    }
+
+}
+
 async function updateSummary() {
+
+    if (paymentBlocked) {
+        return;
+    }
+
+    paypalButtonContainer.hidden = true;
+    soldOutMessage.hidden = true;
 
     const selectedProduct =
         document.querySelector(
@@ -377,6 +475,21 @@ async function updateSummary() {
     const quote =
         await response.json();
 
+    if (
+        document.querySelector(
+            "input[name='product']:checked"
+        )?.value !== productCode ||
+        countrySelect.value !== country.code ||
+        zoneSelect.value !== zone.code
+    ) {
+        return;
+    }
+
+    updateProductAvailability(
+        productCode,
+        quote.product.available
+    );
+
     summary.innerHTML = `
     <h3>${t("orderSummary")}</h3>
 
@@ -434,134 +547,293 @@ async function updateSummary() {
     `;
 }
 
+function showPaymentError(messageKey) {
+
+    paymentErrorHandled = true;
+
+    paypalButtonContainer.hidden = true;
+
+    soldOutMessage.textContent =
+        t(messageKey);
+
+    soldOutMessage.hidden = false;
+
+    const restartRequired = [
+
+        "quoteChanged",
+        "shippingCountryMismatch",
+        "shippingZoneMismatch",
+        "shippingAddressInvalid"
+
+    ].includes(messageKey);
+
+    if (
+        messageKey === "paymentUncertain" ||
+        restartRequired
+    ) {
+
+        paymentBlocked = true;
+        paymentBlockReason = messageKey;
+
+    }
+
+    if (restartRequired) {
+
+        const restartButton =
+            document.createElement("button");
+
+        restartButton.type = "button";
+
+        restartButton.textContent =
+            t("restartPurchase");
+
+        restartButton.style.cssText = `
+            display: block;
+            margin: 15px auto 0;
+            padding: 8px 16px;
+            cursor: pointer;
+        `;
+
+        restartButton.addEventListener("click", () => {
+
+            window.location.reload();
+
+        });
+
+        soldOutMessage.appendChild(restartButton);
+
+    }
+
+}
+
+function handleSoldOut(productCode) {
+
+    paymentErrorHandled = true;
+
+    updateProductAvailability(
+        productCode,
+        false
+    );
+
+    showPaymentError("soldOutDuringPurchase");
+
+}
+
 paypal.Buttons({
 
-    createOrder() {
+    async createOrder() {
 
-        return fetch(
-            `${API_BASE_URL}/api/paypal/create-order`,
-            {
-                method: "POST",
+        paymentErrorHandled = false;
+        paymentCaptureStarted = false;
 
-                headers: {
-                    "Content-Type": "application/json"
-                },
+        if (paymentBlocked) {
 
-                body: JSON.stringify({
+            showPaymentError(
+                paymentBlockReason || "paymentUncertain"
+            );
 
-                    product_code: getSelectedProductCode(),
+            throw new Error("Payment blocked");
 
-                    country: countrySelect.value,
+        }
 
-                    zone: zoneSelect.value,
+        paymentProductCode =
+            getSelectedProductCode();
 
-                    language: language
+        try {
 
-                })
+            const response = await fetch(
+                `${API_BASE_URL}/api/paypal/create-order`,
+                {
+                    method: "POST",
 
-            }
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
 
-        )
-        .then(response => response.json())
-        .then(data => {
+                    body: JSON.stringify({
 
-            console.log(data);
+                        product_code: paymentProductCode,
 
-            return data.id;
+                        country: countrySelect.value,
 
-        });
+                        zone: zoneSelect.value,
 
-    },
+                        language: language
 
-    onClick() {
+                    })
 
-        console.log("CLICK");
+                }
+            );
 
-    },
+            const result = await response.json();
 
-    onApprove(data) {
+            if (!response.ok) {
 
-        console.log("onApprove", data);
+                if (result.code === "OUT_OF_STOCK") {
 
-        return fetch(
+                    handleSoldOut(paymentProductCode);
 
-            `${API_BASE_URL}/api/paypal/capture-order`,
+                } else {
 
-            {
+                    showPaymentError("paymentError");
 
-                method: "POST",
+                }
 
-                headers: {
-
-                    "Content-Type": "application/json"
-
-                },
-
-                body: JSON.stringify({
-
-                    order_id: data.orderID,
-
-                    product_code: getSelectedProductCode(),
-
-                    country: countrySelect.value,
-
-                    zone: zoneSelect.value,
-
-                    language: language
-
-                })
+                throw new Error(
+                    result.code || `HTTP ${response.status}`
+                );
 
             }
 
-        )
-        .then(response => {
+            if (!result.id) {
 
-            console.log("HTTP", response.status);
+                throw new Error("Missing PayPal order ID");
 
-            return response.json();
+            }
 
-        })
-        .then(result => {
+            return result.id;
 
-            // alert(JSON.stringify(result, null, 2));
+        }
+        catch (error) {
 
-            if (result.status === "paid") {
+            if (!paymentErrorHandled) {
 
-                document.getElementById("checkout").style.display = "none";
+                showPaymentError("paymentError");
 
-                document.getElementById("order-result").innerHTML = `
+            }
 
-                    <h3>${t("orderCompleted")}</h3>
+            throw error;
 
-                    <p>
-                        ${t("thankMessage")}
-                    </p>
+        }
 
-                    <p>
-                        ${t("finalMessage")}
-                    </p>
+    },
 
-                    <p style="margin-top:24px;">
-                        <a href="${purchasePageUrl}">
-                            ${t("backToPurchase")}
-                        </a>
-                    </p>
+    async onApprove(data) {
 
-                `;
-            }            
+        paymentCaptureStarted = true;
 
-        })
-        .catch(err => {
+        try {
 
-            console.error(err);
+            const response = await fetch(
+                `${API_BASE_URL}/api/paypal/capture-order`,
+                {
+                    method: "POST",
 
-        });
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify({
+
+                        order_id: data.orderID
+
+                    })
+
+                }
+            );
+
+            const result = await response.json();
+
+             if (!response.ok) {
+
+                if (result.code === "OUT_OF_STOCK") {
+
+                    handleSoldOut(paymentProductCode);
+
+                } else if (
+                    response.status === 409 &&
+                    (
+                        result.code === "QUOTE_CHANGED" ||
+                        result.code === "QUOTE_EXPIRED"
+                    )
+                ) {
+
+                    showPaymentError("quoteChanged");
+
+                } else if (
+                    response.status === 409 &&
+                    result.code === "SHIPPING_COUNTRY_MISMATCH"
+                ) {
+
+                    showPaymentError("shippingCountryMismatch");
+
+                } else if (
+                    response.status === 409 &&
+                    result.code === "SHIPPING_ZONE_MISMATCH"
+                ) {
+
+                    showPaymentError("shippingZoneMismatch");
+
+                } else if (
+                    response.status === 409 &&
+                    result.code === "SHIPPING_ADDRESS_INVALID"
+                ) {
+
+                    showPaymentError("shippingAddressInvalid");
+
+                } else {
+
+                    showPaymentError("paymentUncertain");
+
+                }
+
+                return;
+
+            }
+
+            if (result.status !== "paid") {
+
+                showPaymentError("paymentUncertain");
+
+                return;
+
+            }
+
+            document.getElementById("checkout").style.display =
+                "none";
+
+            document.getElementById("order-result").innerHTML = `
+
+                <h3>${t("orderCompleted")}</h3>
+
+                <p>
+                    ${t("thankMessage")}
+                </p>
+
+                <p>
+                    ${t("finalMessage")}
+                </p>
+
+                <p style="margin-top:24px;">
+                    <a href="${purchasePageUrl}">
+                        ${t("backToPurchase")}
+                    </a>
+                </p>
+
+            `;
+
+        }
+        catch (error) {
+
+            console.error(error);
+
+            showPaymentError("paymentUncertain");
+
+        }
 
     },
 
     onCancel(data) {
 
-        document.getElementById("checkout").style.display = "none";
+        if (paymentErrorHandled || paymentBlocked) {
+
+            return;
+
+        }
+
+        document.getElementById("checkout").style.display =
+            "none";
+
         document.getElementById("order-result").innerHTML = `
 
             <h3>${t("orderNotCompleted")}</h3>
@@ -571,13 +843,30 @@ paypal.Buttons({
                     ${t("backToPurchase")}
                 </a>
             </p>
+
         `;
 
     },
 
-    onError(err) {
+    onError(error) {
 
-        console.error(err);
+        console.error(error);
+
+        if (paymentErrorHandled) {
+
+            return;
+
+        }
+
+        if (paymentCaptureStarted) {
+
+            showPaymentError("paymentUncertain");
+
+        } else {
+
+            showPaymentError("paymentError");
+
+        }
 
     }
 
